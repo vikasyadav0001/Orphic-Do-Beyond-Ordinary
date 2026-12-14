@@ -60,6 +60,7 @@ httpx                      # async HTTP client
 aiosqlite
 pandas
 Pillow
+mlflow
 # ── MCP Protocol ─────────────────────────────────────────────────
 mcp                        # Model Context Protocol SDK
 fastmcp

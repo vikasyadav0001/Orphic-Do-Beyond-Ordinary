@@ -72,7 +72,7 @@ async def get_workflow_agent() -> CompiledStateGraph | None:
     try:
         _workflow_agent = create_deep_agent(
             model=ChatOpenAI(
-                model="gpt-5-nano",
+                model="gpt-6-luna",
                 api_key=settings.openai_api_key,
                 temperature=0,
                 streaming=True,

@@ -17,6 +17,7 @@ from db.models import engine, Base, User
 
 from config import get_settings
 from utils.logger import get_logger
+from utils.observability import setup_mlflow_tracing
 logger = get_logger(__name__)
 settings = get_settings()
 
@@ -29,6 +30,9 @@ if settings.applicationinsights_connection_string:
     logger.info("Azure Application Insights telemetry configured.")
 else:
     logger.info("Azure Application Insights connection string not provided — telemetry disabled.")
+
+
+setup_mlflow_tracing()
 
 
 @asynccontextmanager

@@ -22,9 +22,9 @@ logger = get_logger(__name__)
 
 #Extractor LLM
 @lru_cache
-def get_extractor_llm() -> ChatOpenAI:
+def get_extractor_llm() -> ChatGroq:
     return ChatGroq(
-        model="llama-3.3-70b-versatile",
+        model="qwen/qwen3.8-27b",
         api_key=env.groq_api_key
     )
 

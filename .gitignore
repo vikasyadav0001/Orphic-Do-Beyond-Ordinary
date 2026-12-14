@@ -41,6 +41,9 @@ data/transcripts/
 logs/
 traces/
 
+mlruns/
+mlartifacts/
+
 # ===================== IDE & Editor =====================
 .vscode/settings.json
 .idea/

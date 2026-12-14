@@ -1,6 +1,13 @@
 import asyncio
+import os
 import sys
-from orchestrators.graph import stream_response
+import uuid
+
+# Trace to a local file so no MLflow server is needed. Must be set before config loads.
+os.environ.setdefault("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+
+from utils.observability import setup_mlflow_tracing
+from orchestrators.graph import stream_response, DEFAULT_MODEL
 from memory.memory_extractor import graph as extractor_graph
 from schemas.context import UserContext
 from utils.logger import get_logger
@@ -8,8 +15,11 @@ from utils.logger import get_logger
 logger = get_logger(__name__)
 
 async def main():
-    thread_id = "test-thread-3"
-    user_id = "cli_test_user"  # distinct from "default_user" so fallback is detectable
+    setup_mlflow_tracing()
+    thread_id = f"cli-{uuid.uuid4().hex[:8]}"  # fresh conversation every run
+    # Set ORPHIC_USER_ID to use a real account's connectors; default is a fake user.
+    user_id = os.environ.get("ORPHIC_USER_ID", "cli_test_user")
+    real_user = user_id != "37fd2ec3-a038-4751-b841-c84e3db6a061"
 
     print("=" * 50)
     print("  Orphic Agent - Interactive Mode")
@@ -32,16 +42,35 @@ async def main():
             #stream the response
             full_response = ""
             try:
-                async for token in stream_response(user_input, thread_id, user_id):
-                    print(token, end="", flush=True)
-                    full_response += token
+                # stream_response yields (event_type, data) pairs, not plain strings.
+                async for event_type, data in stream_response(user_input, thread_id, user_id, model=DEFAULT_MODEL):
+                    if event_type == "token":
+                        # data is a str, or a list of content blocks (text / reasoning)
+                        if isinstance(data, str):
+                            text = data
+                        else:
+                            text = "".join(
+                                b.get("text", "") for b in data
+                                if isinstance(b, dict) and b.get("type") == "text"
+                            )
+                        print(text, end="", flush=True)
+                        full_response += text
+                    elif event_type == "activity":
+                        print(f"\n  [tool] {data}", flush=True)
+                    elif event_type == "interrupt":
+                        # Never auto-approve: a pending confirmation/auth prompt stops the turn.
+                        print(f"\n  [interrupt - not handled in this CLI] {data}", flush=True)
+                    elif event_type == "error":
+                        print(f"\n  [error] {data}", flush=True)
                 print()
             except Exception as e:
                 logger.error(f"Error during streaming: {e}")
                 print(f"\n[Error: {e}]")
                 continue
 
-            # Extract memories
+            # Extract memories (skipped for real accounts so tests don't change their memory)
+            if real_user:
+                continue
             try:
                 conversation = f"User: {user_input}\nAssistant: {full_response}"
                 await extractor_graph.ainvoke(
