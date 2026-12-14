@@ -60,7 +60,7 @@ async def chat_stream(
     file: Optional[UploadFile] = File(None),
     message: Optional[str] = Form(None),
     session_id: str = Form(...),
-    model: str = Form("gpt-5-nano"),
+    model: str = Form("gpt-6-luna"),
     user: User = Depends(current_scalekit_active_user),
     db_session: AsyncSession = Depends(get_async_session),
 ):

@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     langsmith_project: Optional[str] = "orphic-project"
     langsmith_tracing: Optional[bool] = False
 
+    mlflow_tracking_uri: Optional[str] = None
+    mlflow_experiment_name: str = "orphic-dev"
+
     composio_api_key: Optional[str] = None
     scalekit_env_url: Optional[str] = None
     scalekit_client_id: Optional[str] = None

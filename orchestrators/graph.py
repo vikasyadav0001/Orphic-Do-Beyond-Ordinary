@@ -58,6 +58,8 @@ oauth_engine = OAuthEngine()
 
 # ── Supported LLMs ───────────────────────────────────────────────────────────────────────
 
+DEFAULT_MODEL = "gpt-6-luna"
+
 SUPPORTED_MODELS = {
 
     "gpt-5.6-luna": ChatOpenAI(
@@ -80,8 +82,8 @@ SUPPORTED_MODELS = {
         }
     ),
 
-    "gpt-5-nano": ChatOpenAI(
-        model="gpt-5-nano",
+    "gpt-6-luna": ChatOpenAI(
+        model="gpt-6-luna",
         api_key=settings.openai_api_key,
         streaming=True,
         reasoning={
@@ -231,7 +233,7 @@ def _sanitize_messages(messages: list) -> list:
 async def agent_node(state: AgentState, config: RunnableConfig) -> dict:
     user_id = state["user_id"]
     thread_id = state.get("thread_id", "unknown")
-    requested_model = state.get("model", "gpt-5-nano") or config.get("configurable", {}).get("model", "gpt-5-nano")
+    requested_model = state.get("model") or config.get("configurable", {}).get("model") or DEFAULT_MODEL
 
     logger.info(f"[AgentNode] Turn START | User: {user_id} | Thread: {thread_id} | Model: {requested_model}")
 
@@ -382,7 +384,7 @@ async def agent_node(state: AgentState, config: RunnableConfig) -> dict:
         config["configurable"] = {}
     config["configurable"]["connected_providers"] = list(connections)
 
-    base_llm = SUPPORTED_MODELS.get(requested_model, SUPPORTED_MODELS["gpt-5-nano"])
+    base_llm = SUPPORTED_MODELS.get(requested_model, SUPPORTED_MODELS[DEFAULT_MODEL])
     # Bind: system/native tools (includes search_tools) + vector-retrieved tools (if any)
     all_tools = list(_executable_tools.values()) + vector_retrieved_tools
     active_llm = base_llm.bind_tools(all_tools)
@@ -873,7 +875,7 @@ async def summarize_conversation(state: AgentState, config: RunnableConfig) -> d
     try:
         from langchain_openai import ChatOpenAI as SummarizeChatOpenAI
         summarizer_llm = SummarizeChatOpenAI(
-            model="gpt-5-nano",
+            model="gpt-6-luna",
             api_key=settings.openai_api_key,
         )
         response = await summarizer_llm.ainvoke(
@@ -975,7 +977,7 @@ async def initialize_graph() -> None:
 # Public API
 # ─────────────────────────────────────────────────────────────────────────────
 
-async def stream_response(user_message: str, thread_id: str, user_id: str, model:str = "gpt-5-nano"):
+async def stream_response(user_message: str, thread_id: str, user_id: str, model: str = DEFAULT_MODEL):
     """
     Async generator → (event_type, data) tuples.
 
