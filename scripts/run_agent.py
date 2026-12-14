@@ -19,7 +19,7 @@ async def main():
     thread_id = f"cli-{uuid.uuid4().hex[:8]}"  # fresh conversation every run
     # Set ORPHIC_USER_ID to use a real account's connectors; default is a fake user.
     user_id = os.environ.get("ORPHIC_USER_ID", "cli_test_user")
-    real_user = user_id != "37fd2ec3-a038-4751-b841-c84e3db6a061"
+    real_user = user_id != "cli_test_user"
 
     print("=" * 50)
     print("  Orphic Agent - Interactive Mode")
